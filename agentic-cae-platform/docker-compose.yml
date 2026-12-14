@@ -1,0 +1,29 @@
+services:
+  agentic-cae-platform:
+    build: .
+    container_name: agentic-cae-platform
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - CAE_JOBS_DIR=/workspace/jobs
+      # Optional: set one of these for full LLM multi-turn tool calling (or leave blank for zero-key Built-in Engineering Agent)
+      # - GEMINI_API_KEY=your-gemini-key
+      # - OPENAI_API_KEY=your-openai-key
+      # Optional: protect write API endpoints with an API key
+      # - CAE_API_KEY=change-me
+    volumes:
+      - ./jobs:/workspace/jobs
+    restart: unless-stopped
+
+  cae-mcp:
+    build: .
+    container_name: agentic-cae-mcp
+    ports:
+      - "8001:8001"
+    environment:
+      - CAE_JOBS_DIR=/workspace/jobs
+    volumes:
+      - ./jobs:/workspace/jobs
+    command: ["python3", "cae_mcp_server.py", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8001", "--stateless"]
+    restart: unless-stopped

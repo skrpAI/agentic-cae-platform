@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic CAE Platform — Autonomous Structural, Modal, Morphing &amp; Fatigue Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231e3a8a'%3E%3Cpolygon points='12 2 21 7 21 17 12 22 3 17 3 7'/%3E%3C/svg%3E" />
+  <meta name="description" content="Shareable AI-powered open-source CAE chatbot running OpenCASCADE/Gmsh, PyGeM 3D morphing, CalculiX FEA, OpenFOAM CFD, pyLife fatigue, and Pareto optimization." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>Agentic CAE Platform</h1>
+          <span class="brand-sub">OpenCASCADE · Gmsh · PyGeM · CalculiX · pyLife · OpenFOAM</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="solver-status-bar" class="solver-strip" title="Live backend solver verification">
+          <span class="solver-chip">Checking solvers…</span>
+        </div>
+        <a href="/docs" target="_blank" rel="noopener" class="btn-ghost" id="api-docs-link">API Docs</a>
+        <button type="button" class="btn-ghost" id="new-chat-btn">New Session</button>
+        <button type="button" class="btn-primary-outline" id="settings-btn">Model &amp; Keys</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left Engineering Workbench Sidebar -->
+      <aside class="sidebar" aria-label="Simulation templates and recent jobs">
+        <section class="sidebar-section">
+          <h2 class="sidebar-heading">Engineering Workflows</h2>
+          <div class="template-list">
+            <button type="button" class="template-btn" data-prompt="Design and optimize a 3D L-bracket for 400 kg in all 3 axes, first natural frequency above 500 Hz, random vibration fatigue above 500,000 cycles, weight below 0.75 kg, and cost below $4 using HSLA-420 steel. Run 6 PyGeM candidates and generate a Pareto chart and PDF report.">
+              <span class="template-title">3D L-Bracket Pareto Optimization</span>
+              <span class="template-desc">PyGeM FFD + CalculiX 3-axis + Dirlik/pyLife + PDF</span>
+            </button>
+            <button type="button" class="template-btn" data-prompt="Create a 1.0m x 0.12m x 0.08m steel cantilever beam, mesh it with quadratic C3D10 elements, and run CalculiX modal FEA to extract the first 6 natural frequencies.">
+              <span class="template-title">Cantilever Beam Modal FEA</span>
+              <span class="template-desc">OpenCASCADE CAD + Gmsh C3D10 + CalculiX ARPACK</span>
+            </button>
+            <button type="button" class="template-btn" data-prompt="Create a 1.0m x 0.12m x 0.08m steel cantilever beam and run static FEA under 150 kg tip load with pyLife fatigue life check.">
+              <span class="template-title">Static Stress &amp; pyLife Fatigue</span>
+              <span class="template-desc">CalculiX SPOOLES + FKM Goodman / Wöhler S–N</span>
+            </button>
+            <button type="button" class="template-btn" data-prompt="Morph the last geometry by tapering 25% along X using PyGeM and re-run FEA to compare performance.">
+              <span class="template-title">PyGeM Morph &amp; Re-Solve</span>
+              <span class="template-desc">Topology-preserving mesh morph + A/B verification</span>
+            </button>
+            <button type="button" class="template-btn" data-prompt="Check platform solver health and installed versions.">
+              <span class="template-title">Verify Installed Solvers</span>
+              <span class="template-desc">Inspect CalculiX, OpenFOAM, Gmsh, PyGeM, pyLife</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="sidebar-section sidebar-jobs">
+          <div class="sidebar-heading-row">
+            <h2 class="sidebar-heading">Recent Jobs</h2>
+            <button type="button" class="btn-text" id="refresh-jobs-btn">Refresh</button>
+          </div>
+          <div id="jobs-list" class="jobs-list">
+            <p class="muted-note">Loading jobs…</p>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Main Conversational Canvas -->
+      <main class="chat-pane">
+        <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+          <!-- Empty / Welcome State -->
+          <div id="welcome-panel" class="welcome-panel">
+            <h2>Autonomous Open-Source Engineering Analysis</h2>
+            <p class="welcome-lead">
+              Describe geometry, loads, modal limits, fatigue life, weight, or cost constraints in plain English.
+              The agent runs real 3D open-source solvers on demand and returns verified metrics, Pareto charts,
+              manufacturable STEP/STL CAD, and PDF reports.
+            </p>
+            <div class="capability-grid">
+              <div class="cap-item">
+                <h3>Parametric CAD &amp; Meshing</h3>
+                <p>OpenCASCADE B-Rep solids (`STEP`/`STL`) meshed in Gmsh (`C3D10`, `S4`, `S8R`).</p>
+              </div>
+              <div class="cap-item">
+                <h3>PyGeM 3D Morphing</h3>
+                <p>Free-Form Deformation (`FFD`), `RBF`, taper, twist, and bend loops preserving BCs.</p>
+              </div>
+              <div class="cap-item">
+                <h3>CalculiX, pyLife &amp; OpenFOAM</h3>
+                <p>3-axis static/modal FEA, Dirlik + Rainflow fatigue, CFD, and automated PDF reports.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Composer Footer -->
+        <form id="chat-form" class="composer-bar">
+          <div class="composer-inner">
+            <textarea
+              id="chat-input"
+              rows="2"
+              placeholder="Describe your CAE task or optimization constraints… (Enter to run, Shift+Enter for new line)"
+              aria-label="Engineering prompt"
+              required
+            ></textarea>
+            <div class="composer-actions">
+              <div class="composer-meta">
+                <span id="provider-indicator" class="provider-tag">Mode: Built-in Engineering Agent</span>
+                <span id="run-timer" class="run-timer hidden">Running solvers… 0.0s</span>
+              </div>
+              <button type="submit" id="send-btn" class="btn-primary">Run Analysis</button>
+            </div>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settings Drawer Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title">Model &amp; Sharing Configuration</h2>
+        <button type="button" class="btn-icon" id="close-settings-btn" aria-label="Close settings">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="provider-select">Agent Reasoning Backend</label>
+          <select id="provider-select">
+            <option value="auto">Auto (Server Env Key → Built-in Engineering Agent)</option>
+            <option value="builtin">Built-in Engineering Agent (Zero API Key Required)</option>
+            <option value="gemini">Google Gemini API (BYOK Function Calling)</option>
+            <option value="openai">OpenAI-Compatible API (OpenAI / OpenRouter / Ollama)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="model-input">Model Name (optional override)</label>
+          <input type="text" id="model-input" placeholder="e.g. gemini-2.5-flash or gpt-4o-mini" />
+        </div>
+        <div class="field">
+          <label for="apikey-input">API Key (stored only in this browser tab's sessionStorage)</label>
+          <input type="password" id="apikey-input" placeholder="Paste Gemini or OpenAI key (optional)" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="baseurl-input">OpenAI-Compatible Base URL (optional)</label>
+          <input type="url" id="baseurl-input" placeholder="https://api.openai.com/v1" />
+        </div>
+        <div class="share-note">
+          <strong>Sharing with colleagues:</strong> Deploy this container to Google Cloud Run, Hugging Face Spaces,
+          or any Docker host (see <code>DEPLOY.md</code>). REST Swagger UI is live at <code>/docs</code> and MCP is available on port <code>8001</code>.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" id="clear-settings-btn">Reset</button>
+        <button type="button" class="btn-primary" id="save-settings-btn">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal for High-Res Charts -->
+  <div id="lightbox-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Chart preview">
+    <div class="lightbox-card">
+      <button type="button" class="btn-icon lightbox-close" id="close-lightbox-btn" aria-label="Close preview">&times;</button>
+      <img id="lightbox-img" src="" alt="Enlarged CAE plot" />
+      <p id="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

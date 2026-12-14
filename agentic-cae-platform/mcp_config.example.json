@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "cae-platform": {
+      "command": "python3",
+      "args": [
+        "/home/antigravity/CAE_Environment/cae_platform/cae_mcp_server.py",
+        "--transport",
+        "stdio"
+      ],
+      "env": {
+        "CALCULIX_BIN": "/usr/bin/ccx",
+        "WM_PROJECT_DIR": "/usr/share/openfoam",
+        "FOAM_ETC": "/usr/share/openfoam/etc"
+      }
+    }
+  }
+}

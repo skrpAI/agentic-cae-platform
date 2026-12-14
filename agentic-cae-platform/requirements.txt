@@ -1,0 +1,13 @@
+mcp>=1.2.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.0.0
+gmsh>=4.12.0
+numpy>=2.0.0
+scipy>=1.11.0
+pandas>=2.2.0
+pylife>=2.3.0
+git+https://github.com/mathLab/PyGeM.git
+matplotlib>=3.8.0
+imageio>=2.34.0
+markdown>=3.6.0
